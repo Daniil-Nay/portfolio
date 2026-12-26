@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>RAG-демо: чат по документам с цитатами, Даниил Нарыжный</title>
   <meta name="description" content="Демо RAG-бота: загрузка PDF/TXT/MD, поиск BM25, ответ по найденным фрагментам с цитатами и score.">
-  <meta name="color-scheme" content="dark">
-  <meta name="theme-color" content="#111318">
+  <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#141517">
   <meta property="og:title" content="RAG-демо — чат по документам с цитатами">
   <meta property="og:description" content="FastAPI + BM25 + цитирование источников. Интерактивный пример и скриншоты стенда.">
   <meta property="og:url" content="https://daniil-nay.github.io/portfolio/demo/">
@@ -14,22 +14,14 @@
   <link rel="alternate" hreflang="ru" href="https://daniil-nay.github.io/portfolio/demo/">
   <link rel="alternate" hreflang="en" href="https://daniil-nay.github.io/portfolio/en/demo/">
   <link rel="alternate" hreflang="x-default" href="https://daniil-nay.github.io/portfolio/demo/">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='8' fill='%2315171a'/%3E%3Ctext x='32' y='43' font-family='Georgia,serif' font-size='28' font-weight='700' fill='%23d9a441' text-anchor='middle'%3EDN%3C/text%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='8' fill='%23141517'/%3E%3Ctext x='32' y='43' font-family='Georgia,serif' font-size='28' font-weight='700' fill='%23d0ac6a' text-anchor='middle'%3EDN%3C/text%3E%3C/svg%3E">
+  <script>
+    (function () { try { if (localStorage.getItem('theme') === 'light') { document.documentElement.setAttribute('data-theme', 'light'); } } catch (e) {} })();
+  </script>
   <link rel="stylesheet" href="../assets/style.css">
+  <link rel="stylesheet" href="../assets/motion.css">
+  <script>document.documentElement.classList.add('has-motion');</script>
   <style>
-  :root {
-    --bg: #111318;
-    --surface: #15171a;
-    --surface-2: #1a1d22;
-    --border: rgba(232, 230, 225, 0.12);
-    --border-strong: rgba(232, 230, 225, 0.28);
-    --text: #e8e6e1;
-    --muted: #a8a59d;
-    --dim: #7d7a73;
-    --accent: #d9a441;
-    --accent-ink: #111318;
-    --accent-soft: rgba(217, 164, 65, 0.13);
-  }
     .demo-wrap { max-width: 720px; }
     .back { display: inline-block; margin-bottom: 24px; font-family: var(--font-sans); font-size: 0.9rem; }
     .demo-wrap h2 { margin-top: 40px; }
@@ -73,7 +65,7 @@
     .demo-int.is-switching .ans, .demo-int.is-switching .ans-src { opacity: 0; }
     .q-btn { transition: color .15s ease, border-color .15s ease, background-color .15s ease; }
     .doc p { transition: background-color .28s ease, border-color .28s ease, color .28s ease; }
-    .ans-src .ok { color: #7cc694; }
+    .ans-src .ok { color: var(--ok); }
     @media (max-width: 820px) {
       .demo-grid { grid-template-columns: 1fr; }
       .demo-panes { grid-template-columns: 1fr; }
@@ -94,6 +86,7 @@
       <nav class="nav" aria-label="Разделы">
         <a href="../index.html#cases">Кейсы</a>
         <a href="../index.html#contacts">Контакты</a>
+        <button class="theme-toggle" type="button" id="themeToggle" data-light="Светлая тема" data-dark="Тёмная тема">Светлая тема</button>
         <a class="lang" href="../en/demo/" hreflang="en" lang="en" aria-label="English version of this page">EN</a>
         <a class="nav__cta" href="https://t.me/daniil_nay" target="_blank" rel="noopener">Telegram</a>
       </nav>
@@ -292,5 +285,6 @@
     current = 0;
   })();
   </script>
+  <script src="../assets/app.js" defer></script>
 </body>
 </html>
