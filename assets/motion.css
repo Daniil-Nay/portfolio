@@ -139,23 +139,98 @@ html { interpolate-size: allow-keywords; }
 }
 
 /* ==========================================================================
-   Фоновая анимация: тонкое течение линий (flow field), transparent,
-   только transform/opacity-подобная отрисовка в canvas, отключается при
-   prefers-reduced-motion и когда вкладка неактивна.
+   Фоновый эффект: мягкие световые отблики (aura blobs).
+   Только CSS: fixed-слой, радиальные градиенты с готовой мягкостью,
+   анимация исключительно transform (translate3d/scale) — композитится на
+   GPU, без перерисовки текста. Очень низкая контрастность; в светлой теме
+   холодный синий и ещё слабее. Отключается при prefers-reduced-motion.
    ========================================================================== */
-html { background: var(--bg); }
+html {
+  --aura-1: rgba(212, 175, 85, 0.065);
+  --aura-2: rgba(201, 162, 70, 0.05);
+  --aura-3: rgba(232, 196, 120, 0.04);
+  background: var(--bg);
+}
+html[data-theme="light"] {
+  --aura-1: rgba(64, 120, 170, 0.04);
+  --aura-2: rgba(40, 96, 148, 0.032);
+  --aura-3: rgba(96, 148, 190, 0.026);
+}
 html body { background: transparent; }
-.bg-flow {
+
+.bg-aura {
   position: fixed;
   inset: 0;
-  width: 100%;
-  height: 100%;
   z-index: 0;
+  overflow: hidden;
   pointer-events: none;
-  opacity: 1;
-  display: block;
+  contain: strict;
 }
+.bg-aura__blob {
+  position: absolute;
+  display: block;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--aura-1), transparent 70%);
+  filter: blur(40px);
+  will-change: transform;
+  transform: translate3d(0, 0, 0) scale(1);
+  animation: aura-drift-a 90s ease-in-out infinite alternate;
+}
+.bg-aura__blob--1 {
+  width: 78vmax;
+  height: 78vmax;
+  left: -18vmax;
+  top: -30vmax;
+  animation-duration: 90s;
+  animation-delay: -20s;
+}
+.bg-aura__blob--2 {
+  width: 68vmax;
+  height: 68vmax;
+  right: -24vmax;
+  bottom: -32vmax;
+  background: radial-gradient(closest-side, var(--aura-2), transparent 70%);
+  animation-name: aura-drift-b;
+  animation-duration: 110s;
+  animation-delay: -55s;
+}
+.bg-aura__blob--3 {
+  width: 58vmax;
+  height: 58vmax;
+  left: 28vw;
+  top: 30vh;
+  background: radial-gradient(closest-side, var(--aura-3), transparent 70%);
+  opacity: 0.85;
+  animation-name: aura-drift-c;
+  animation-duration: 130s;
+  animation-delay: -85s;
+}
+@keyframes aura-drift-a {
+  from { transform: translate3d(0, 0, 0) scale(1); }
+  to { transform: translate3d(7%, 5%, 0) scale(1.14); }
+}
+@keyframes aura-drift-b {
+  from { transform: translate3d(0, 0, 0) scale(1.06); }
+  to { transform: translate3d(-7%, -6%, 0) scale(1); }
+}
+@keyframes aura-drift-c {
+  from { transform: translate3d(0, 0, 0) scale(1); }
+  to { transform: translate3d(-5%, -7%, 0) scale(1.16); }
+}
+
 body > header, body > main, body > footer, body > .skip-link { position: relative; z-index: 1; }
+
+@media (max-width: 600px) {
+  /* На узком экране — два пятна, меньше blur, спокойнее */
+  .bg-aura__blob--3 { display: none; }
+  .bg-aura__blob {
+    filter: blur(28px);
+    animation-duration: 120s;
+  }
+  .bg-aura__blob--1 { width: 86vmax; height: 86vmax; left: -30vmax; top: -24vmax; }
+  .bg-aura__blob--2 { width: 78vmax; height: 78vmax; right: -32vmax; bottom: -22vmax; }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .bg-flow { display: none; }
+  .bg-aura__blob { animation: none; }
 }
