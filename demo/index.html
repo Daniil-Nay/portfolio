@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RAG-демо: чат по документам с цитатами — Даниил Нарыжный</title>
+  <meta name="description" content="Демо RAG-бота: загрузка PDF/TXT/MD, поиск BM25, ответ по найденным фрагментам с цитатами и score.">
+  <meta name="color-scheme" content="dark">
+  <meta property="og:title" content="RAG-демо — чат по документам с цитатами">
+  <meta property="og:description" content="FastAPI + BM25 + цитирование источников. Скриншоты и описание стенда.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230d1117'/%3E%3Ctext x='32' y='43' font-family='Arial,sans-serif' font-size='30' font-weight='700' fill='%232dd4bf' text-anchor='middle'%3EDN%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../assets/style.css">
+  <style>
+    .demo-wrap { max-width: 980px; }
+    .demo-shot { border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); margin: 0 0 12px; background: #0b0f16; }
+    .demo-shot img { width: 100%; height: auto; display: block; }
+    .demo-grid { display: grid; grid-template-columns: 1fr 280px; gap: 28px; align-items: start; }
+    @media (max-width: 820px) { .demo-grid { grid-template-columns: 1fr; } }
+    .qa { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 16px 18px; margin: 0 0 12px; }
+    .qa__q { color: var(--text); font-weight: 600; margin: 0 0 6px; }
+    .qa__a { color: var(--text-muted); margin: 0; }
+    .qa__cite { display: block; margin-top: 8px; font-family: var(--font-mono); font-size: 0.82rem; color: var(--text-dim); }
+    .back { display: inline-block; margin-bottom: 24px; color: var(--text-muted); font-size: 0.92rem; }
+    .note { color: var(--text-dim); font-size: 0.9rem; }
+    .demo-wrap h2 { margin-top: 36px; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap topbar__inner">
+      <a class="brand" href="../index.html" aria-label="Даниил Нарыжный — на главную">
+        <span class="brand__mark" aria-hidden="true">DN</span>
+        <span class="brand__name">Даниил Нарыжный</span>
+      </a>
+      <nav class="nav" aria-label="Разделы">
+        <a href="../index.html#cases">Кейсы</a>
+        <a href="../index.html#contacts">Контакты</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="section">
+    <div class="wrap demo-wrap">
+      <a class="back" href="../index.html">← Назад к портфолио</a>
+
+      <p class="eyebrow"><span class="dot" aria-hidden="true"></span> Демо стенда RAG-бота</p>
+      <h1>Чат по документам: ответ с цитатами из вашей базы</h1>
+      <p class="lead">
+        Рабочий стенд на FastAPI: загружаете PDF / TXT / MD, задаёте вопрос — бот находит
+        фрагменты BM25-поиском и отвечает только по ним, показывая источник, номер фрагмента и score.
+        Стенд развёрнут на VPS; ниже — реальные скриншоты с демо-договором.
+      </p>
+
+      <div class="demo-grid">
+        <div class="demo-shot">
+          <img src="rag-demo.png" alt="Интерфейс RAG-демо: документ demo_contract.md, вопрос о стоимости услуг и ответ с двумя цитатами и score" loading="lazy">
+        </div>
+        <div class="demo-shot">
+          <img src="rag-demo-mobile.png" alt="Мобильный вид RAG-демо" loading="lazy">
+        </div>
+      </div>
+
+      <h2>Что показывает пример</h2>
+      <div class="qa">
+        <p class="qa__q">Вопрос: «какая ежемесячная стоимость услуг и срок оплаты?»</p>
+        <p class="qa__a">Ответ: «Ежемесячная стоимость услуг составляет 120 000 рублей без НДС…» — со ссылками [1] и [2].</p>
+        <span class="qa__cite">[1] demo_contract.md · фрагмент 1 · score 2.946</span>
+        <span class="qa__cite">[2] demo_contract.md · фрагмент 2 · score 0.419</span>
+      </div>
+
+      <h2>Как устроено</h2>
+      <ul class="chips">
+        <li>Python</li><li>FastAPI</li><li>SQLite</li><li>BM25</li><li>Uvicorn</li><li>systemd</li><li>Nginx</li>
+      </ul>
+      <ul class="case__points" style="margin-top:16px">
+        <li>Загрузка PDF/TXT/MD (несколько файлов, лимит 10 МБ на файл), чанкинг ~900 символов с перекрытием.</li>
+        <li>Поиск BM25 с нормализацией русских и английских словоформ и стоп-словами; top-k фрагментов.</li>
+        <li>Ответ: extractive (лучшие предложения из найденного, с метками [n]) или LLM по фрагментам — если задан ключ API.</li>
+        <li>Цитаты: документ, номер фрагмента, score и текст фрагмента — ответ можно проверить.</li>
+        <li>Опционально: эмбеддинги fastembed для гибридного реранка, Basic Auth, Docker/systemd-деплой.</li>
+        <li>Smoke-тесты на API (загрузка, поиск, удаление, персистентность) — без сети и платных ключей.</li>
+      </ul>
+
+      <h2>Что входит в проект под заказчика</h2>
+      <ul class="case__points">
+        <li>Загрузка ваших документов и настройка базы знаний.</li>
+        <li>Интерфейс: Telegram-бот или виджет/страница на сайте.</li>
+        <li>Ответы со ссылками на источник, история диалогов, обновление базы.</li>
+        <li>Запуск в Docker/systemd, инструкция и обучение по добавлению документов.</li>
+        <li>Проверка на 10–15 ваших контрольных вопросах с отчётом о точности.</li>
+      </ul>
+
+      <p class="note" style="margin-top:28px">
+        Живой стенд доступен по запросу (разворачиваю под ваши документы). Исходники и разбор архитектуры —
+        <a href="../index.html#contacts">по контактам</a>.
+      </p>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap footer__inner">
+      <p>© <span id="year">2026</span> Даниил Нарыжный · Data Scientist · Python · ML · RAG · LLM-агенты</p>
+      <a href="../index.html#top" class="footer__up">Наверх ↑</a>
+    </div>
+  </footer>
+</body>
+</html>
