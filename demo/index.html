@@ -5,7 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>RAG-демо: чат по документам с цитатами, Даниил Нарыжный</title>
   <meta name="description" content="Демо RAG-бота: загрузка PDF/TXT/MD, поиск BM25, ответ по найденным фрагментам с цитатами и score.">
-  <meta name="color-scheme" content="light">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#111318">
   <meta property="og:title" content="RAG-демо — чат по документам с цитатами">
   <meta property="og:description" content="FastAPI + BM25 + цитирование источников. Интерактивный пример и скриншоты стенда.">
   <meta property="og:url" content="https://daniil-nay.github.io/portfolio/demo/">
@@ -13,9 +14,22 @@
   <link rel="alternate" hreflang="ru" href="https://daniil-nay.github.io/portfolio/demo/">
   <link rel="alternate" hreflang="en" href="https://daniil-nay.github.io/portfolio/en/demo/">
   <link rel="alternate" hreflang="x-default" href="https://daniil-nay.github.io/portfolio/demo/">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='8' fill='%23f7f4ee'/%3E%3Ctext x='32' y='43' font-family='Georgia,serif' font-size='28' font-weight='700' fill='%231d4e6b' text-anchor='middle'%3EDN%3C/text%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='8' fill='%2315171a'/%3E%3Ctext x='32' y='43' font-family='Georgia,serif' font-size='28' font-weight='700' fill='%23d9a441' text-anchor='middle'%3EDN%3C/text%3E%3C/svg%3E">
   <link rel="stylesheet" href="../assets/style.css">
   <style>
+  :root {
+    --bg: #111318;
+    --surface: #15171a;
+    --surface-2: #1a1d22;
+    --border: rgba(232, 230, 225, 0.12);
+    --border-strong: rgba(232, 230, 225, 0.28);
+    --text: #e8e6e1;
+    --muted: #a8a59d;
+    --dim: #7d7a73;
+    --accent: #d9a441;
+    --accent-ink: #111318;
+    --accent-soft: rgba(217, 164, 65, 0.13);
+  }
     .demo-wrap { max-width: 720px; }
     .back { display: inline-block; margin-bottom: 24px; font-family: var(--font-sans); font-size: 0.9rem; }
     .demo-wrap h2 { margin-top: 40px; }
@@ -36,7 +50,6 @@
     .ans { font-size: 0.97rem; margin: 0 0 10px; }
     .ans .cite { color: var(--accent); font-family: var(--font-mono); font-size: 0.82em; }
     .ans-src { font-family: var(--font-mono); font-size: 0.72rem; color: var(--dim); margin: 0; padding-top: 10px; border-top: 1px solid var(--border); }
-    .ans-src .ok { color: #2e6b3f; }
     .doc { font-family: var(--font-mono); font-size: 0.76rem; line-height: 1.6; color: var(--muted); margin: 0; }
     .doc p { margin: 0 0 8px; padding: 5px 8px; border-left: 2px solid transparent; }
     .doc p.hl { background: var(--accent-soft); border-left-color: var(--accent); color: var(--text); }
@@ -48,10 +61,26 @@
     .demo-list li { padding: 5px 0; border-bottom: 1px solid var(--border); }
     .chips { margin-top: 12px; }
     .note { color: var(--dim); font-size: 0.9rem; margin-top: 22px; }
+    .demo-int__meta { display: inline-flex; align-items: center; gap: 12px; }
+    .typing-toggle {
+      appearance: none; background: transparent; color: var(--dim); border: 1px solid var(--border);
+      border-radius: 2px; padding: 2px 7px; font-family: var(--font-mono); font-size: 0.68rem; cursor: pointer;
+      transition: color .15s ease, border-color .15s ease;
+    }
+    .typing-toggle:hover { color: var(--accent); border-color: var(--accent); }
+    .typing-toggle[aria-pressed="true"] { color: var(--accent); border-color: var(--accent); }
+    .demo-int .ans, .demo-int .ans-src { transition: opacity .18s ease; }
+    .demo-int.is-switching .ans, .demo-int.is-switching .ans-src { opacity: 0; }
+    .q-btn { transition: color .15s ease, border-color .15s ease, background-color .15s ease; }
+    .doc p { transition: background-color .28s ease, border-color .28s ease, color .28s ease; }
+    .ans-src .ok { color: #7cc694; }
     @media (max-width: 820px) {
       .demo-grid { grid-template-columns: 1fr; }
       .demo-panes { grid-template-columns: 1fr; }
       .demo-pane + .demo-pane { border-left: 0; border-top: 1px solid var(--border); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .demo-int .ans, .demo-int .ans-src, .q-btn, .doc p, .typing-toggle { transition: none; }
     }
   </style>
 </head>
@@ -86,7 +115,7 @@
       <div class="demo-int" id="miniDemo">
         <div class="demo-int__bar">
           <span>rag-bot · demo_contract.md</span>
-          <span id="demoScore">score 2.95</span>
+          <span class="demo-int__meta"><button class="typing-toggle" type="button" id="demoTyping" aria-pressed="false">печать: выкл</button><span id="demoScore">score 2.95</span></span>
         </div>
         <div class="demo-q" role="group" aria-label="Готовые вопросы">
           <button class="q-btn" type="button" data-q="0" aria-pressed="true">Сколько стоит и когда платить?</button>
@@ -173,23 +202,94 @@
         s: '<span class="ok">факты сверены:</span> [1] demo_contract.md · раздел 4 "SLA" · score 2.78',
         score: 'score 2.78'
       }
-    ];
+    ];;
+    var reduced = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
     var btns = Array.prototype.slice.call(document.querySelectorAll('.q-btn'));
+    var demo = document.getElementById('miniDemo');
     var ans = document.getElementById('demoAnswer');
     var src = document.getElementById('demoSrc');
     var score = document.getElementById('demoScore');
+    var typingBtn = document.getElementById('demoTyping');
     var docs = Array.prototype.slice.call(document.querySelectorAll('#demoDoc p'));
-    function select(i) {
-      btns.forEach(function (b, j) { b.setAttribute('aria-pressed', j === i ? 'true' : 'false'); });
+    var typingOn = false;
+    var fadeTimer = null;
+    var typeTimer = null;
+    var current = -1;
+
+    function plainText(html) {
+      var d = document.createElement('div');
+      d.innerHTML = html;
+      Array.prototype.slice.call(d.querySelectorAll('.cite')).forEach(function (c) { c.remove(); });
+      return d.textContent.replace(/\s+$/, '');
+    }
+
+    function apply(i) {
       ans.innerHTML = data[i].a;
       src.innerHTML = data[i].s;
       score.textContent = data[i].score;
       docs.forEach(function (p) { p.classList.toggle('hl', p.getAttribute('data-doc') === String(i)); });
     }
+
+    function typeAnswer(i) {
+      var full = data[i].a;
+      var text = plainText(full);
+      var charsPerTick = Math.max(1, Math.ceil(text.length / 22));
+      var pos = 0;
+      clearInterval(typeTimer);
+      ans.textContent = '';
+      typeTimer = setInterval(function () {
+        pos = Math.min(text.length, pos + charsPerTick);
+        ans.textContent = text.slice(0, pos);
+        if (pos >= text.length) {
+          clearInterval(typeTimer);
+          typeTimer = null;
+          ans.innerHTML = full;
+        }
+      }, 18);
+    }
+
+    function paint(i) {
+      src.innerHTML = data[i].s;
+      score.textContent = data[i].score;
+      docs.forEach(function (p) { p.classList.toggle('hl', p.getAttribute('data-doc') === String(i)); });
+      if (typingOn && !reduced) {
+        typeAnswer(i);
+      } else {
+        ans.innerHTML = data[i].a;
+      }
+    }
+
+    function select(i) {
+      if (i === current) return;
+      current = i;
+      btns.forEach(function (b, j) { b.setAttribute('aria-pressed', j === i ? 'true' : 'false'); });
+      clearTimeout(fadeTimer);
+      clearInterval(typeTimer);
+      typeTimer = null;
+      if (reduced) {
+        demo.classList.remove('is-switching');
+        paint(i);
+      } else {
+        demo.classList.add('is-switching');
+        fadeTimer = setTimeout(function () {
+          paint(i);
+          demo.classList.remove('is-switching');
+        }, 170);
+      }
+    }
+
+    if (typingBtn) {
+      typingBtn.addEventListener('click', function () {
+        typingOn = !typingOn && !reduced;
+        typingBtn.setAttribute('aria-pressed', typingOn ? 'true' : 'false');
+        typingBtn.textContent = typingOn ? 'печать: вкл' : 'печать: выкл';
+      });
+    }
     btns.forEach(function (b) {
       b.addEventListener('click', function () { select(parseInt(b.getAttribute('data-q'), 10)); });
     });
-    select(0);
+    apply(0);
+    current = 0;
   })();
   </script>
 </body>
