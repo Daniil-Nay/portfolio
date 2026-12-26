@@ -182,6 +182,21 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 }
 .nav .nav__cta::after { display: none; }
 .nav .nav__cta:hover { background: var(--accent-soft); color: var(--accent); }
+.nav .lang {
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  transition: color 150ms ease, border-color 150ms ease;
+}
+.nav .lang::after { display: none; }
+.nav .lang:hover { color: var(--accent); border-color: var(--accent); }
 
 /* ---------- buttons & links ---------- */
 .btn {
@@ -545,8 +560,9 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 @media (max-width: 720px) {
   .wrap { padding: 0 18px; }
   .brand__role { display: none; }
-  .nav { gap: 14px; font-size: 0.84rem; }
-  .nav a:not(.nav__cta):not(:first-child) { display: none; }
+  .brand__name { font-size: 0.9rem; }
+  .nav { gap: 12px; font-size: 0.84rem; }
+  .nav a:not(.nav__cta):not(.lang):not(:first-child) { display: none; }
   .service {
     grid-template-columns: 1fr 1fr;
     gap: 10px 16px;
@@ -563,6 +579,11 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
   .contact__list li { align-items: flex-start; flex-direction: column; gap: 4px; }
   .contact__list .lbl { min-width: 0; }
   .terminal { font-size: 0.8rem; min-height: 0; }
+}
+
+/* на узких экранах в шапке остаются язык и Telegram */
+@media (max-width: 480px) {
+  .nav a:not(.nav__cta):not(.lang) { display: none; }
 }
 
 /* ---------- reduced motion ---------- */
